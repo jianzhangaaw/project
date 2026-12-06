@@ -78,6 +78,8 @@ def dhp(transactions, min_support: float, n_buckets: int = 3000, max_len=None,
                       只有在扫描式计数下才体现得出来。
     """
     n = len(transactions)
+    if max_len is not None and max_len < 1:
+        raise ValueError("max_len 必须 >= 1（None 表示不限制）")
     min_count = max(1, int(-(-min_support * n // 1)))
 
     t0 = time.perf_counter()
@@ -93,6 +95,34 @@ def dhp(transactions, min_support: float, n_buckets: int = 3000, max_len=None,
         if len(s) >= min_count:
             L1[(item,)] = len(s)
     t_scan1 = time.perf_counter() - t0
+
+    # max_len=1 时只需要 1 项集：不再为 2 项集建哈希表、也不进入第 2 层计数。
+    # 原实现无条件计算 L2 并 update，导致 max_len=1 仍返回 2 项集。
+    if max_len == 1:
+        if verbose:
+            print(f"  k=1 候选 {len(items):>7} 频繁 {len(L1):>6} 耗时 {t_scan1:.3f}s（max_len=1，不进入第 2 层）")
+        return {
+            "frequent": dict(L1),
+            "stats": [{
+                "k": 1,
+                "candidates": len(items),
+                "frequent": len(L1),
+                "time": t_scan1,
+                "hash_pruned": 0,
+            }],
+            "total_time": time.perf_counter() - t0,
+            "min_count": min_count,
+            "n_transactions": n,
+            "min_support": min_support,
+            "hash_info": {
+                "n_buckets": n_buckets,
+                "full_c2": 0,
+                "c2_after_hash": 0,
+                "hash_pruned_2": 0,
+                "items_removed_by_pruning": 0,
+                "transactions_after_pruning": 0,
+            },
+        }
 
     buckets2 = _hash_buckets_for_pairs(transactions, item_id, n_items, n_buckets)
     t_hash1 = time.perf_counter() - t0 - t_scan1

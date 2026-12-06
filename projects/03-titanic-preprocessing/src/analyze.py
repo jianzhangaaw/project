@@ -254,7 +254,7 @@ ks = stats.ks_2samp(obs_age, imp_age)
 p("2.7a 填补效果：观测 Age 均值 %.2f 中位 %.2f 标准差 %.2f；填补 Age 均值 %.2f 中位 %.2f 标准差 %.2f"
   % (obs_age.mean(), np.median(obs_age), obs_age.std(ddof=1), imp_age.mean(), np.median(imp_age), imp_age.std(ddof=1)))
 p("     Mann-Whitney U 检验 p=%.4f，KS 检验 p=%.4f → %s（α=0.05）"
-  % (mw.pvalue, ks.pvalue, "两组无显著差异，填补未引入系统性偏移" if mw.pvalue > 0.05 else "两组存在显著差异，填补引入偏移，需谨慎"))
+  % (mw.pvalue, ks.pvalue, "未发现显著差异，不能据此断言填补未引入系统性偏移（p>0.05 不等于无差异；检验功效与效应量未评估）" if mw.pvalue > 0.05 else "两组存在显著差异，填补可能引入偏移，需谨慎"))
 R["age_imp_cmp"] = [jnum(obs_age.mean(), 2), jnum(np.median(obs_age), 2), jnum(obs_age.std(ddof=1), 2),
                     jnum(imp_age.mean(), 2), jnum(np.median(imp_age), 2), jnum(imp_age.std(ddof=1), 2)]
 R["age_imp_test"] = [jnum(mw.pvalue, 4), jnum(ks.pvalue, 4)]

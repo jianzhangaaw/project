@@ -141,6 +141,42 @@ def main():
         else:
             print(f"  [PASS] {label}：{len(a)} 个频繁项集完全一致", flush=True)
 
+    # 7) max_len 边界：长度上限必须对三种算法一致生效，且非法上限要显式报错
+    print("[7] max_len 边界", flush=True)
+    car_small = load_car()[0]
+    for dataset_name, transactions in [("手工小样本", toy), ("汽车评估数据库", car_small)]:
+        min_support = 0.3 if dataset_name == "手工小样本" else 0.25
+        for limit in (1, 2, 3):
+            expect = brute_force(transactions, min_support, max_k=limit)
+            for algo_name, runner in [
+                ("Apriori", lambda t=transactions, m=limit, s=min_support: apriori(t, s, max_len=m)),
+                ("DHP", lambda t=transactions, m=limit, s=min_support: dhp(t, s, max_len=m)),
+                ("FP-Growth", lambda t=transactions, m=limit, s=min_support: fpgrowth(t, s, max_len=m)),
+            ]:
+                got = runner()["frequent"]
+                if got != expect:
+                    all_ok = False
+                    extra = set(got) - set(expect)
+                    missing = set(expect) - set(got)
+                    print(f"  [FAIL] {dataset_name} max_len={limit} / {algo_name}: "
+                          f"缺失 {len(missing)} 多余 {len(extra)}；多余示例 {list(extra)[:3]}")
+                else:
+                    print(f"  [PASS] {dataset_name} max_len={limit} / {algo_name}："
+                          f"{len(expect)} 个频繁项集与暴力枚举一致", flush=True)
+
+    for algo_name, runner in [
+        ("Apriori", lambda: apriori(toy, 0.3, max_len=0)),
+        ("DHP", lambda: dhp(toy, 0.3, max_len=0)),
+        ("FP-Growth", lambda: fpgrowth(toy, 0.3, max_len=0)),
+    ]:
+        try:
+            runner()
+        except ValueError:
+            print(f"  [PASS] {algo_name} max_len=0 被拒绝", flush=True)
+        else:
+            all_ok = False
+            print(f"  [FAIL] {algo_name} max_len=0 未报错，返回了结果")
+
     print("\n全部校验通过" if all_ok else "\n存在不一致，需要检查")
     return 0 if all_ok else 1
 

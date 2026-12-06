@@ -6,6 +6,7 @@ import com.recruit_resume.entity.StudentProfile;
 import com.recruit_resume.entity.UserAccount;
 import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
+import com.recruit_resume.service.FileReferenceValidator;
 import com.recruit_resume.service.StudentProfileService;
 import com.recruit_resume.service.UserAccountService;
 import org.springframework.util.StringUtils;
@@ -23,11 +24,17 @@ public class StudentProfileController extends BaseCrudController<StudentProfile>
 
     private final StudentProfileService service;
     private final UserAccountService userAccountService;
+    private final FileReferenceValidator fileReferenceValidator;
 
-    public StudentProfileController(StudentProfileService service, UserAccountService userAccountService) {
+    public StudentProfileController(
+            StudentProfileService service,
+            UserAccountService userAccountService,
+            FileReferenceValidator fileReferenceValidator
+    ) {
         super(service);
         this.service = service;
         this.userAccountService = userAccountService;
+        this.fileReferenceValidator = fileReferenceValidator;
     }
 
     @Override
@@ -52,11 +59,12 @@ public class StudentProfileController extends BaseCrudController<StudentProfile>
     public Result<StudentProfile> updateMyProfile(@Valid @RequestBody StudentProfile body) {
         Long userId = CurrentUserContext.userId();
         body.setUserId(userId);
+        // 主键只能取当前用户自己的资料；请求体里的 id 一律忽略。
+        // 旧实现直接 saveOrUpdate(body)，首次保存时能把别人的 profile 改写成自己的。
         StudentProfile existing = service.getOne(new LambdaQueryWrapper<StudentProfile>()
                 .eq(StudentProfile::getUserId, userId));
-        if (existing != null) {
-            body.setId(existing.getId());
-        }
+        body.setId(existing == null ? null : existing.getId());
+        fileReferenceValidator.requireOwned(body.getAvatarFileId(), "AVATAR");
         service.saveOrUpdate(body);
         return Result.success(body);
     }

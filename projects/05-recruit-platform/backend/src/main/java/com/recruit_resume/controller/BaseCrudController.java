@@ -10,8 +10,6 @@ import com.recruit_resume.common.ResultCode;
 import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
 import jakarta.validation.Valid;
-import org.springframework.beans.BeanWrapper;
-import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,15 +17,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import java.util.Objects;
+
 /**
  * 泛型 CRUD 基类。
  *
- * <p>注意：这里只做「这条记录是不是当前用户的」这一层校验（{@link #isOwnedBy}）。
- * 角色校验由 {@code JwtAuthInterceptor} 按 URL 前缀负责，所以本类里的 get / update / delete
- * 只对已通过角色校验的请求生效。
+ * <p>这里只做两件事：读/删之前的归属校验（{@link #isOwnedBy}），以及把「更新」限制成
+ * 显式的可编辑字段白名单。写操作默认拒绝：子类不覆盖 {@link #prepareCreate} /
+ * {@link #applyEditableFields}，就不会意外继承一个能批量赋值整个实体的接口。
  *
- * <p>历史问题：早期版本这三个方法直接按 id 读写，只要角色对就能操作任意记录（水平越权）。
- * 现在要求子类必须实现 {@link #isOwnedBy}，找不到记录返回 404、不属于自己返回 403。
+ * <p>历史问题：早期版本把整个请求体交给 {@code updateById}，企业可以直接提交
+ * {@code status=PUBLISHED} 绕过审核，或者改 {@code companyId} 把岗位转给别家。
+ * 「修改前属于我」只能阻止拿别人的记录，阻止不了「修改后转给别人或提升状态」。
  */
 public abstract class BaseCrudController<T> {
 
@@ -41,8 +42,6 @@ public abstract class BaseCrudController<T> {
      * 判断这条记录是否属于当前登录用户。
      *
      * <p>子类必须实现，没有默认实现是刻意的——漏实现会编译不过，而不是悄悄放行。
-     * 不同实体的归属字段不同（Company.userId / Job.companyId / Resume.studentId ...），
-     * 由子类决定怎么查。
      */
     protected abstract boolean isOwnedBy(T entity, CurrentUser user);
 
@@ -56,21 +55,26 @@ public abstract class BaseCrudController<T> {
         return Result.success(requireOwned(id));
     }
 
+    /**
+     * 通用创建。默认拒绝，子类必须实现 {@link #prepareCreate} 并显式放开。
+     */
     @PostMapping
-    public Result<T> create(@RequestBody T body) {
-        service.save(body);
-        return Result.success(body);
+    public Result<T> create(@Valid @RequestBody T body) {
+        T prepared = prepareCreate(body);
+        service.save(prepared);
+        return Result.success(prepared);
     }
 
+    /**
+     * 通用更新。只把 {@link #applyEditableFields} 白名单内的字段写回，
+     * 归属、审核状态、计数、审计时间等字段永远不会从请求体进入数据库。
+     */
     @PutMapping("/{id}")
-    public Result<T> update(@PathVariable Long id, @RequestBody T body) {
-        requireOwned(id);
-        BeanWrapper wrapper = new BeanWrapperImpl(body);
-        if (wrapper.isWritableProperty("id")) {
-            wrapper.setPropertyValue("id", id);
-        }
-        service.updateById(body);
-        return Result.success(body);
+    public Result<T> update(@PathVariable Long id, @Valid @RequestBody T body) {
+        T existing = requireOwned(id);
+        applyEditableFields(existing, body);
+        service.updateById(existing);
+        return Result.success(existing);
     }
 
     @DeleteMapping("/{id}")
@@ -78,6 +82,31 @@ public abstract class BaseCrudController<T> {
         requireOwned(id);
         service.removeById(id);
         return Result.success();
+    }
+
+    /**
+     * 准备创建的实体：子类在这里设置归属字段、清除客户端传入的主键。
+     * 默认抛 403，避免「忘了覆盖」变成可批量赋值的创建接口。
+     */
+    protected T prepareCreate(T body) {
+        throw new BusinessException(ResultCode.FORBIDDEN.getCode(), "该资源不支持通用创建接口");
+    }
+
+    /**
+     * 把请求体中的可编辑字段复制到数据库里的现有记录。
+     * 默认抛 403，避免「忘了覆盖」变成可批量赋值的更新接口。
+     */
+    protected void applyEditableFields(T existing, T incoming) {
+        throw new BusinessException(ResultCode.FORBIDDEN.getCode(), "该资源不支持通用更新接口");
+    }
+
+    /**
+     * 请求体带了受保护字段且值发生变化时拒绝；值相同（前端原样回传）则忽略。
+     */
+    protected final void rejectProtectedChange(Object incoming, Object current, String field) {
+        if (incoming != null && !Objects.equals(incoming, current)) {
+            throw new BusinessException(ResultCode.FORBIDDEN.getCode(), "不允许修改字段: " + field);
+        }
     }
 
     /**

@@ -171,6 +171,9 @@ def render(text, project_root, site_dir, project_dir):
     return body, copied
 
 
+EXPECTED_CARDS = 6
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
@@ -184,8 +187,8 @@ def main():
         raise SystemExit(f"找不到 {index_path}")
 
     cards = read_cards(index_path)
-    if len(cards) != 6:
-        raise SystemExit(f"site/index.html 里解析出 {len(cards)} 张卡片，期望 7 张")
+    if len(cards) != EXPECTED_CARDS:
+        raise SystemExit(f"site/index.html 里解析出 {len(cards)} 张卡片，期望 {EXPECTED_CARDS} 张")
 
     out_dir = site_dir / "projects"
     out_dir.mkdir(parents=True, exist_ok=True)

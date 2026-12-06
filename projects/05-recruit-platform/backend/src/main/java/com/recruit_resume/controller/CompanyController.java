@@ -11,6 +11,7 @@ import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
 import com.recruit_resume.service.CompanyDraftService;
 import com.recruit_resume.service.CompanyService;
+import com.recruit_resume.service.FileReferenceValidator;
 import org.springframework.web.bind.annotation.PatchMapping;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,11 +28,17 @@ public class CompanyController extends BaseCrudController<Company> {
 
     private final CompanyService service;
     private final CompanyDraftService draftService;
+    private final FileReferenceValidator fileReferenceValidator;
 
-    public CompanyController(CompanyService service, CompanyDraftService draftService) {
+    public CompanyController(
+            CompanyService service,
+            CompanyDraftService draftService,
+            FileReferenceValidator fileReferenceValidator
+    ) {
         super(service);
         this.service = service;
         this.draftService = draftService;
+        this.fileReferenceValidator = fileReferenceValidator;
     }
 
     /**
@@ -94,6 +101,7 @@ public class CompanyController extends BaseCrudController<Company> {
     @PostMapping("/mine")
     public Result<Company> saveMine(@RequestParam(required = false) Long userId, @RequestBody Company body) {
         Long currentUserId = resolveUserId(userId);
+        fileReferenceValidator.requireOwned(body.getLogoFileId(), "LOGO");
         Company existing = service.getOne(new LambdaQueryWrapper<Company>()
                 .eq(Company::getUserId, currentUserId)
                 .last("limit 1"));
@@ -153,6 +161,7 @@ public class CompanyController extends BaseCrudController<Company> {
             @RequestParam Long logoFileId
     ) {
         Long currentUserId = resolveUserId(userId);
+        fileReferenceValidator.requireOwned(logoFileId, "LOGO");
         Company existing = service.getOne(new LambdaQueryWrapper<Company>()
                 .eq(Company::getUserId, currentUserId).last("limit 1"));
         if (existing == null) throw new BusinessException("请先保存企业基本信息");

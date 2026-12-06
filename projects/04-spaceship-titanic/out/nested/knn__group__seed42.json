@@ -1,0 +1,86 @@
+{
+  "model": "knn",
+  "label": "k 近邻 (kNN)",
+  "mode": "group",
+  "seed": 42,
+  "folds": 5,
+  "inner_folds": 3,
+  "no_tuning": false,
+  "fingerprint": "d274960dcc61aeabadf67bfa5c7b7436fd85ecee0eaf124dc6a48c6e8e827223",
+  "metrics": {
+    "accuracy": 0.781318302082135,
+    "roc_auc": 0.8545863733499479,
+    "f1": 0.7869550599574134,
+    "fold_acc_mean": 0.7813183773593146,
+    "fold_acc_std": 0.008571469933732322,
+    "n": 8693
+  },
+  "folds_report": [
+    {
+      "fold": 0,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.774949669255105,
+      "best_params": {
+        "n_neighbors": 45,
+        "weights": "distance"
+      },
+      "valid_acc": 0.7791834387579069,
+      "valid_roc_auc": 0.8566458726858099,
+      "seconds": 6.2
+    },
+    {
+      "fold": 1,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7772505033074489,
+      "best_params": {
+        "n_neighbors": 45,
+        "weights": "distance"
+      },
+      "valid_acc": 0.7906843013225991,
+      "valid_roc_auc": 0.8685032037545569,
+      "seconds": 6.5
+    },
+    {
+      "fold": 2,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7789761288467069,
+      "best_params": {
+        "n_neighbors": 25,
+        "weights": "distance"
+      },
+      "valid_acc": 0.7734330074755607,
+      "valid_roc_auc": 0.8472978407064663,
+      "seconds": 6.2
+    },
+    {
+      "fold": 3,
+      "n_train": 6955,
+      "n_valid": 1738,
+      "inner_cv_acc": 0.7761317735980283,
+      "best_params": {
+        "n_neighbors": 25,
+        "weights": "distance"
+      },
+      "valid_acc": 0.7899884925201381,
+      "valid_roc_auc": 0.8611620592617117,
+      "seconds": 6.2
+    },
+    {
+      "fold": 4,
+      "n_train": 6955,
+      "n_valid": 1738,
+      "inner_cv_acc": 0.7788634559415456,
+      "best_params": {
+        "n_neighbors": 45,
+        "weights": "distance"
+      },
+      "valid_acc": 0.7733026467203682,
+      "valid_roc_auc": 0.8400052971362357,
+      "seconds": 6.3
+    }
+  ],
+  "seconds": 32.4
+}

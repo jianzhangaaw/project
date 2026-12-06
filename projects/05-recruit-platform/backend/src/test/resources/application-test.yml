@@ -1,0 +1,31 @@
+# 测试专用配置：不依赖外部 MySQL，单元/集成测试在干净环境即可运行。
+# 生产配置（application.yml）里的默认 JWT 密钥在这里被替换成测试专用值。
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:recruit_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-h2.sql
+
+jwt:
+  secret: test-only-secret-0123456789abcdef0123456789abcdef
+  expire-seconds: 7200
+  issuer: recruit-resume-test
+  audience: recruit-resume-test-client
+
+file:
+  preview:
+    cache-dir: ${java.io.tmpdir}/recruit-resume-preview-test
+
+aliyun:
+  oss:
+    local-directory: ${java.io.tmpdir}/recruit-resume-files-test
+    allow-local-fallback: true
+
+logging:
+  level:
+    com.recruit_resume: WARN

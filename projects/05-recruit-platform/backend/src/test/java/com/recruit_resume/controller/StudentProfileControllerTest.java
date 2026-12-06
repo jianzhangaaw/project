@@ -4,6 +4,7 @@ import com.recruit_resume.entity.StudentProfile;
 import com.recruit_resume.entity.UserAccount;
 import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
+import com.recruit_resume.service.FileReferenceValidator;
 import com.recruit_resume.service.StudentProfileService;
 import com.recruit_resume.service.UserAccountService;
 import org.junit.jupiter.api.AfterEach;
@@ -34,7 +35,8 @@ class StudentProfileControllerTest {
         when(userAccountService.getById(7L)).thenReturn(account);
 
         CurrentUserContext.set(new CurrentUser(7L, "student", "STUDENT"));
-        StudentProfileController controller = new StudentProfileController(profileService, userAccountService);
+        StudentProfileController controller = new StudentProfileController(
+                profileService, userAccountService, mock(FileReferenceValidator.class));
 
         StudentProfile profile = controller.getMyProfile().getData();
 

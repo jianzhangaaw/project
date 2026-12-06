@@ -12,6 +12,7 @@ import com.recruit_resume.entity.ResumeSnapshot;
 import com.recruit_resume.entity.ResumeTemplate;
 import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
+import com.recruit_resume.service.FileReferenceValidator;
 import com.recruit_resume.service.FileResourceService;
 import com.recruit_resume.service.ResumeGenerationService;
 import com.recruit_resume.service.ResumeSnapshotService;
@@ -22,15 +23,14 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/student/resumes")
@@ -38,6 +38,7 @@ public class ResumeController extends BaseCrudController<Resume> {
 
     private final ResumeService service;
     private final FileResourceService fileResourceService;
+    private final FileReferenceValidator fileReferenceValidator;
     private final StudentProfileResolver studentProfileResolver;
     private final ResumeGenerationService resumeGenerationService;
     private final ResumeTemplateService resumeTemplateService;
@@ -46,6 +47,7 @@ public class ResumeController extends BaseCrudController<Resume> {
     public ResumeController(
             ResumeService service,
             FileResourceService fileResourceService,
+            FileReferenceValidator fileReferenceValidator,
             StudentProfileResolver studentProfileResolver,
             ResumeGenerationService resumeGenerationService,
             ResumeTemplateService resumeTemplateService,
@@ -54,6 +56,7 @@ public class ResumeController extends BaseCrudController<Resume> {
         super(service);
         this.service = service;
         this.fileResourceService = fileResourceService;
+        this.fileReferenceValidator = fileReferenceValidator;
         this.studentProfileResolver = studentProfileResolver;
         this.resumeGenerationService = resumeGenerationService;
         this.resumeTemplateService = resumeTemplateService;
@@ -68,27 +71,38 @@ public class ResumeController extends BaseCrudController<Resume> {
         return entity.getStudentId().equals(studentProfileResolver.getOrCreateCurrentStudentProfile().getId());
     }
 
-    @PostMapping
-    public Result<Resume> create(@Valid @RequestBody Resume body) {
-        body.setStudentId(studentProfileResolver.getOrCreateCurrentStudentProfile().getId());
-        service.save(body);
-        return Result.success(body);
+    /**
+     * 创建简历：studentId 由服务端按当前登录学生填；fileId 必须是本人上传的 RESUME 文件。
+     */
+    @Override
+    protected Resume prepareCreate(Resume body) {
+        Long profileId = studentProfileResolver.getOrCreateCurrentStudentProfile().getId();
+        fileReferenceValidator.requireOwned(body.getFileId(), "RESUME");
+        body.setId(null);
+        body.setStudentId(profileId);
+        body.setFileUrl(null);
+        return body;
     }
 
-    @PutMapping("/{id}")
-    public Result<Resume> update(@PathVariable Long id, @Valid @RequestBody Resume body) {
-        Resume existing = service.getById(id);
-        if (existing == null) {
-            throw new BusinessException(ResultCode.NOT_FOUND);
+    /**
+     * 更新简历：studentId 不可改；换绑 fileId 时重新校验归属与类型。
+     */
+    @Override
+    protected void applyEditableFields(Resume existing, Resume incoming) {
+        rejectProtectedChange(incoming.getId(), existing.getId(), "id");
+        rejectProtectedChange(incoming.getStudentId(), existing.getStudentId(), "studentId");
+        if (incoming.getFileId() != null && !Objects.equals(incoming.getFileId(), existing.getFileId())) {
+            fileReferenceValidator.requireOwned(incoming.getFileId(), "RESUME");
+            existing.setFileId(incoming.getFileId());
         }
-        Long profileId = studentProfileResolver.getOrCreateCurrentStudentProfile().getId();
-        if (!profileId.equals(existing.getStudentId())) {
-            throw new BusinessException(ResultCode.FORBIDDEN);
-        }
-        body.setId(id);
-        body.setStudentId(profileId);
-        service.updateById(body);
-        return Result.success(body);
+        if (incoming.getResumeName() != null) existing.setResumeName(incoming.getResumeName());
+        if (incoming.getResumeType() != null) existing.setResumeType(incoming.getResumeType());
+        if (incoming.getTargetPosition() != null) existing.setTargetPosition(incoming.getTargetPosition());
+        if (incoming.getSchool() != null) existing.setSchool(incoming.getSchool());
+        if (incoming.getMajor() != null) existing.setMajor(incoming.getMajor());
+        if (incoming.getEducationLevel() != null) existing.setEducationLevel(incoming.getEducationLevel());
+        if (incoming.getGraduationDate() != null) existing.setGraduationDate(incoming.getGraduationDate());
+        if (incoming.getSkillTags() != null) existing.setSkillTags(incoming.getSkillTags());
     }
 
     @DeleteMapping("/{id}")

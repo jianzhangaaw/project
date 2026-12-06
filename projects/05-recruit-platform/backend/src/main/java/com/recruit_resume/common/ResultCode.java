@@ -7,6 +7,7 @@ public enum ResultCode {
     UNAUTHORIZED(401, "未登录或登录已过期"),
     FORBIDDEN(403, "无访问权限"),
     NOT_FOUND(404, "资源不存在"),
+    CONFLICT(409, "数据冲突"),
     INTERNAL_SERVER_ERROR(500, "服务器内部错误");
 
     private final int code;

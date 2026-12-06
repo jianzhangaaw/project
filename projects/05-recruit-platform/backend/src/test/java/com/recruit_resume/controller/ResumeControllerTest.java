@@ -5,6 +5,7 @@ import com.recruit_resume.entity.Resume;
 import com.recruit_resume.entity.StudentProfile;
 import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
+import com.recruit_resume.service.FileReferenceValidator;
 import com.recruit_resume.service.FileResourceService;
 import com.recruit_resume.service.ResumeGenerationService;
 import com.recruit_resume.service.ResumeSnapshotService;
@@ -41,6 +42,7 @@ class ResumeControllerTest {
         ResumeController controller = new ResumeController(
                 resumeService,
                 fileResourceService,
+                mock(FileReferenceValidator.class),
                 studentProfileResolver,
                 resumeGenerationService,
                 mock(ResumeTemplateService.class),
@@ -63,6 +65,7 @@ class ResumeControllerTest {
         ResumeController controller = new ResumeController(
                 mock(ResumeService.class),
                 mock(FileResourceService.class),
+                mock(FileReferenceValidator.class),
                 mock(StudentProfileResolver.class),
                 mock(ResumeGenerationService.class),
                 mock(ResumeTemplateService.class),

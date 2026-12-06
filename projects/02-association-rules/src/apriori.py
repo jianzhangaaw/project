@@ -99,6 +99,9 @@ def apriori(transactions, min_support: float, max_len=None, verbose=False,
     返回 dict：frequent（项集 tuple -> 计数）、stats（逐层候选数/频繁数/耗时）、
     total_time（挖掘频繁项集耗时，不含数据准备）。
     """
+    if max_len is not None and max_len < 1:
+        raise ValueError("max_len 必须 >= 1（None 表示不限制）")
+
     n = len(transactions)
     min_count = max(1, int(-(-min_support * n // 1)))
 

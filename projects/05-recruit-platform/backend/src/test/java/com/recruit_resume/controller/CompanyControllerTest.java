@@ -6,6 +6,7 @@ import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
 import com.recruit_resume.service.CompanyDraftService;
 import com.recruit_resume.service.CompanyService;
+import com.recruit_resume.service.FileReferenceValidator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,8 @@ class CompanyControllerTest {
         CompanyService companyService = mock(CompanyService.class);
         CompanyDraftService draftService = mock(CompanyDraftService.class);
         when(companyService.getOne(any())).thenReturn(null);
-        CompanyController controller = new CompanyController(companyService, draftService);
+        CompanyController controller = new CompanyController(
+                companyService, draftService, mock(FileReferenceValidator.class));
 
         BusinessException exception = assertThrows(
                 BusinessException.class,
@@ -49,7 +51,8 @@ class CompanyControllerTest {
         CurrentUserContext.set(new CurrentUser(32L, "hr", "COMPANY"));
         CompanyService companyService = mock(CompanyService.class);
         CompanyDraftService draftService = mock(CompanyDraftService.class);
-        CompanyController controller = new CompanyController(companyService, draftService);
+        CompanyController controller = new CompanyController(
+                companyService, draftService, mock(FileReferenceValidator.class));
 
         BusinessException exception = assertThrows(
                 BusinessException.class,

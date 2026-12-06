@@ -1,0 +1,108 @@
+{
+  "model": "mlp",
+  "label": "多层感知机 (PyTorch MLP)",
+  "mode": "random",
+  "seed": 42,
+  "folds": 5,
+  "inner_folds": 3,
+  "no_tuning": false,
+  "fingerprint": "6e053f14e31a1cf6c58ee21b1940fb49515d31a8d6a2230d38abf16ef2a09a78",
+  "metrics": {
+    "accuracy": 0.7944323018520649,
+    "roc_auc": 0.8820192027238267,
+    "f1": 0.7952801008133806,
+    "fold_acc_mean": 0.7944315443911457,
+    "fold_acc_std": 0.01103292143530498,
+    "n": 8693
+  },
+  "folds_report": [
+    {
+      "fold": 0,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7972389991371872,
+      "best_params": {
+        "dropout": 0.3,
+        "hidden": [
+          256,
+          128,
+          64
+        ],
+        "lr": 0.001
+      },
+      "valid_acc": 0.8056354226566993,
+      "valid_roc_auc": 0.8913038302195273,
+      "seconds": 55.9
+    },
+    {
+      "fold": 1,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7992522289329882,
+      "best_params": {
+        "dropout": 0.3,
+        "hidden": [
+          64,
+          32
+        ],
+        "lr": 0.003
+      },
+      "valid_acc": 0.7826336975273146,
+      "valid_roc_auc": 0.8782017703984719,
+      "seconds": 46.3
+    },
+    {
+      "fold": 2,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7927811331607707,
+      "best_params": {
+        "dropout": 0.3,
+        "hidden": [
+          128,
+          64
+        ],
+        "lr": 0.003
+      },
+      "valid_acc": 0.8016101207590569,
+      "valid_roc_auc": 0.881949184378588,
+      "seconds": 51.9
+    },
+    {
+      "fold": 3,
+      "n_train": 6955,
+      "n_valid": 1738,
+      "inner_cv_acc": 0.7971255821071707,
+      "best_params": {
+        "dropout": 0.1,
+        "hidden": [
+          256,
+          128,
+          64
+        ],
+        "lr": 0.003
+      },
+      "valid_acc": 0.7997698504027618,
+      "valid_roc_auc": 0.8917371296143023,
+      "seconds": 49.9
+    },
+    {
+      "fold": 4,
+      "n_train": 6955,
+      "n_valid": 1738,
+      "inner_cv_acc": 0.8030203531790191,
+      "best_params": {
+        "dropout": 0.3,
+        "hidden": [
+          64,
+          32
+        ],
+        "lr": 0.001
+      },
+      "valid_acc": 0.7825086306098964,
+      "valid_roc_auc": 0.8748538321469955,
+      "seconds": 57.8
+    }
+  ],
+  "seconds": 261.9
+}

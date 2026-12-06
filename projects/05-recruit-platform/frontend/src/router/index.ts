@@ -116,19 +116,46 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to) => {
-  const auth = useAuthStore()
+export interface AuthSnapshot {
+  isLoggedIn: boolean
+  role: string
+}
+
+export interface NavigationTarget {
+  meta: Record<string, unknown>
+  matched: Array<{ meta: Record<string, unknown> }>
+  fullPath: string
+}
+
+/**
+ * 路由守卫的纯函数形式，便于单测：
+ * - 未登录访问受保护页面 → 回登录页并带 redirect；
+ * - 角色不匹配 → 回该角色首页；
+ * - 已登录访问登录/注册 → 回角色首页。
+ */
+export function resolveNavigation(
+  auth: AuthSnapshot,
+  to: NavigationTarget,
+): true | string | { path: string; query: Record<string, string> } {
   if (to.meta.public) {
-    return auth.isLoggedIn ? roleHome[String(auth.role)] || '/student/jobs' : true
+    return auth.isLoggedIn ? roleHome[auth.role] || '/student/jobs' : true
   }
   if (!auth.isLoggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   const roles = to.matched.flatMap((record) => (record.meta.roles || []) as Role[])
-  if (roles.length && !roles.includes(auth.role)) {
-    return roleHome[String(auth.role)] || '/student/jobs'
+  if (roles.length && !roles.includes(auth.role as Role)) {
+    return roleHome[auth.role] || '/student/jobs'
   }
   return true
+}
+
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+  return resolveNavigation(
+    { isLoggedIn: auth.isLoggedIn, role: String(auth.role) },
+    to as unknown as NavigationTarget,
+  )
 })
 
 export default router

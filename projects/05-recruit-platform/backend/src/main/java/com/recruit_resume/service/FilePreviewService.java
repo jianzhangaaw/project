@@ -10,18 +10,28 @@ import org.springframework.util.StringUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.net.URLConnection;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class FilePreviewService {
 
     private final FilePreviewProperties properties;
     private final DocumentConversionService documentConversionService;
+
+    /** 同一 fileId 的 Word→PDF 转换只允许一个线程执行，其余线程复用它写好的缓存。 */
+    private final ConcurrentHashMap<Long, Object> conversionLocks = new ConcurrentHashMap<>();
 
     public FilePreviewService(FilePreviewProperties properties, DocumentConversionService documentConversionService) {
         this.properties = properties;
@@ -47,21 +57,73 @@ public class FilePreviewService {
     }
 
     private void writeRemoteFile(String url, HttpServletResponse response, String contentType, String fileName) throws IOException {
-        if (!StringUtils.hasText(url)) {
-            throw new BusinessException("文件地址不存在");
-        }
         response.setContentType(contentType);
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION, inlineDisposition(fileName));
-        try (InputStream inputStream = URI.create(url).toURL().openStream()) {
-            inputStream.transferTo(response.getOutputStream());
+        try (InputStream inputStream = openStream(url)) {
+            copyLimited(inputStream, response.getOutputStream());
+        } catch (SocketTimeoutException ex) {
+            throw new BusinessException("文件下载超时，请稍后重试");
         }
     }
 
     private void writeLocalFile(Path file, HttpServletResponse response, String contentType, String fileName) throws IOException {
+        long size = Files.size(file);
+        if (size > properties.getMaxBytes()) {
+            throw new BusinessException("文件超过预览大小上限");
+        }
         response.setContentType(contentType);
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION, inlineDisposition(fileName));
-        response.setContentLengthLong(Files.size(file));
+        response.setContentLengthLong(size);
         Files.copy(file, response.getOutputStream());
+    }
+
+    /**
+     * 无上限的 {@code transferTo()} 会被超大文件拖垮；这里按 maxBytes 边读边计数。
+     */
+    private void copyLimited(InputStream inputStream, OutputStream outputStream) throws IOException {
+        byte[] buffer = new byte[8192];
+        long total = 0;
+        int read;
+        while ((read = inputStream.read(buffer)) != -1) {
+            total += read;
+            if (total > properties.getMaxBytes()) {
+                throw new BusinessException("文件超过预览大小上限");
+            }
+            outputStream.write(buffer, 0, read);
+        }
+    }
+
+    private InputStream openStream(String url) throws IOException {
+        if (!StringUtils.hasText(url)) {
+            throw new BusinessException("文件地址不存在");
+        }
+        URI uri = URI.create(url);
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        if ("file".equals(scheme)) {
+            Path path = Path.of(uri);
+            if (Files.size(path) > properties.getMaxBytes()) {
+                throw new BusinessException("文件超过预览大小上限");
+            }
+            return Files.newInputStream(path);
+        }
+        if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            throw new BusinessException("不支持的文件地址协议");
+        }
+        URLConnection connection = uri.toURL().openConnection();
+        connection.setConnectTimeout(properties.getConnectTimeoutMillis());
+        connection.setReadTimeout(properties.getReadTimeoutMillis());
+        if (connection instanceof HttpURLConnection http) {
+            int status = http.getResponseCode();
+            if (status < 200 || status >= 300) {
+                http.disconnect();
+                throw new BusinessException("文件下载失败（HTTP " + status + "）");
+            }
+            long length = connection.getContentLengthLong();
+            if (length > properties.getMaxBytes()) {
+                throw new BusinessException("文件超过预览大小上限");
+            }
+        }
+        return connection.getInputStream();
     }
 
     private Path convertWordToPdf(FileResource resource, String fileName) throws IOException {
@@ -72,24 +134,43 @@ public class FilePreviewService {
             return cachedPdf;
         }
 
-        Path workDir = Files.createTempDirectory(cacheDir, "word-preview-");
-        Path source = workDir.resolve(fileName);
+        // 单飞：同一文件并发预览只转换一次，其余请求等它完成后直接读缓存。
+        Object lock = conversionLocks.computeIfAbsent(resource.getId(), key -> new Object());
+        synchronized (lock) {
+            try {
+                if (Files.exists(cachedPdf) && Files.size(cachedPdf) > 0) {
+                    return cachedPdf;
+                }
+                Path workDir = Files.createTempDirectory(cacheDir, "word-preview-");
+                Path source = workDir.resolve(fileName);
+                try {
+                    downloadTo(resource.getFileUrl(), source);
+                    Path converted = documentConversionService.convertWordToPdf(source, workDir);
+                    moveAtomically(converted, cachedPdf);
+                    return cachedPdf;
+                } finally {
+                    deleteQuietly(workDir);
+                }
+            } finally {
+                conversionLocks.remove(resource.getId(), lock);
+            }
+        }
+    }
+
+    private void moveAtomically(Path source, Path target) throws IOException {
         try {
-            downloadTo(resource.getFileUrl(), source);
-            Path converted = documentConversionService.convertWordToPdf(source, workDir);
-            Files.move(converted, cachedPdf, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            return cachedPdf;
-        } finally {
-            deleteQuietly(workDir);
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
     private void downloadTo(String url, Path target) throws IOException {
-        if (!StringUtils.hasText(url)) {
-            throw new BusinessException("文件地址不存在");
-        }
-        try (InputStream inputStream = URI.create(url).toURL().openStream()) {
-            Files.copy(inputStream, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        try (InputStream inputStream = openStream(url);
+             OutputStream outputStream = Files.newOutputStream(target)) {
+            copyLimited(inputStream, outputStream);
+        } catch (SocketTimeoutException ex) {
+            throw new BusinessException("文件下载超时，请稍后重试");
         }
     }
 

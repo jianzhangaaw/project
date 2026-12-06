@@ -2,6 +2,7 @@ package com.recruit_resume.service;
 
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.model.ObjectMetadata;
+import com.recruit_resume.common.BusinessException;
 import com.recruit_resume.config.OssProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -37,8 +38,11 @@ public class OssStorageService {
                 ossClient.putObject(properties.getBucketName(), objectName, file.getInputStream());
                 return ossUrl(objectName);
             } catch (RuntimeException ex) {
-                log.warn("OSS upload failed, falling back to local file storage: {}", ex.getMessage());
+                log.error("OSS upload failed: {}", ex.getMessage());
+                requireLocalFallbackAllowed();
             }
+        } else {
+            requireConfiguredOrFallbackAllowed();
         }
 
         Path localFile = localPath(objectName);
@@ -59,8 +63,11 @@ public class OssStorageService {
                 ossClient.putObject(properties.getBucketName(), objectName, new ByteArrayInputStream(bytes), metadata);
                 return ossUrl(objectName);
             } catch (RuntimeException ex) {
-                log.warn("OSS upload failed, falling back to local file storage: {}", ex.getMessage());
+                log.error("OSS upload failed: {}", ex.getMessage());
+                requireLocalFallbackAllowed();
             }
+        } else {
+            requireConfiguredOrFallbackAllowed();
         }
 
         try {
@@ -71,6 +78,27 @@ public class OssStorageService {
         } catch (IOException ex) {
             throw new IllegalStateException("Local file storage failed", ex);
         }
+    }
+
+    /**
+     * 生产环境（默认 allowLocalFallback=false）：OSS 上传失败时明确报错，
+     * 不再静默写本地并返回 file: URI 造成「上传成功但别人读不到」。
+     */
+    private void requireLocalFallbackAllowed() {
+        if (!properties.isAllowLocalFallback()) {
+            throw new BusinessException(500, "文件存储服务暂时不可用，请稍后重试");
+        }
+        log.warn("OSS 不可用，按 allow-local-fallback 配置降级到本地存储（仅限 dev/test）");
+    }
+
+    /**
+     * 未配置 OSS：dev/test 可以降级，生产必须显式配置云存储。
+     */
+    private void requireConfiguredOrFallbackAllowed() {
+        if (!properties.isAllowLocalFallback()) {
+            throw new BusinessException(500, "文件存储服务未配置，请联系管理员");
+        }
+        log.warn("未配置 OSS，按 allow-local-fallback 配置使用本地存储（仅限 dev/test）");
     }
 
     private String objectName(String fileName) {

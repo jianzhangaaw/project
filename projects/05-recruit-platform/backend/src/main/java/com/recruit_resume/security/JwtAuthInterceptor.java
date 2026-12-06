@@ -2,6 +2,8 @@ package com.recruit_resume.security;
 
 import com.recruit_resume.common.BusinessException;
 import com.recruit_resume.common.ResultCode;
+import com.recruit_resume.entity.UserAccount;
+import com.recruit_resume.service.UserAccountService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,9 +20,11 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final UserAccountService userAccountService;
 
-    public JwtAuthInterceptor(JwtTokenProvider jwtTokenProvider) {
+    public JwtAuthInterceptor(JwtTokenProvider jwtTokenProvider, UserAccountService userAccountService) {
         this.jwtTokenProvider = jwtTokenProvider;
+        this.userAccountService = userAccountService;
     }
 
     @Override
@@ -46,6 +50,13 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
         CurrentUserContext.clear();
     }
 
+    /**
+     * 解析 token 后必须以数据库里的账号状态为准：
+     * 禁用账号立即失效，角色以数据库当前值为准（降权后旧 token 不再保留 ADMIN 权限）。
+     *
+     * <p>代价是每个已认证请求多一次主键查询；这是交接里明确选择的「简单方案」，
+     * 换取撤销即时生效，不依赖无状态的长期缓存。
+     */
     private CurrentUser parseCurrentUser(HttpServletRequest request) {
         String authorization = request.getHeader("Authorization");
         if (!StringUtils.hasText(authorization) || !authorization.startsWith(BEARER_PREFIX)) {
@@ -55,12 +66,20 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
         if (!StringUtils.hasText(token)) {
             throw new BusinessException(ResultCode.UNAUTHORIZED);
         }
+        CurrentUser tokenUser;
         try {
-            return jwtTokenProvider.parseToken(token);
+            tokenUser = jwtTokenProvider.parseToken(token);
         } catch (JwtException | IllegalArgumentException ex) {
             log.warn("JWT认证失败 {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
             throw new BusinessException(ResultCode.UNAUTHORIZED);
         }
+
+        UserAccount account = userAccountService.getById(tokenUser.getUserId());
+        if (account == null || !"ENABLED".equals(account.getStatus())) {
+            log.warn("JWT对应的账号不存在或已被禁用: userId={}", tokenUser.getUserId());
+            throw new BusinessException(ResultCode.UNAUTHORIZED);
+        }
+        return new CurrentUser(account.getId(), account.getUsername(), account.getRole());
     }
 
     private void checkRoleAccess(String uri, CurrentUser currentUser) {

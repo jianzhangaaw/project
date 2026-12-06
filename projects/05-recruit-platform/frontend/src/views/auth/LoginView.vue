@@ -28,6 +28,8 @@ async function submit() {
     ElMessage.success('登录成功')
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
     await router.replace(redirect || roleHome[String(session.role)] || '/student/jobs')
+  } catch {
+    // 错误提示由 http 拦截器统一弹出；这里只负责恢复按钮状态、停留在登录页
   } finally {
     loading.value = false
   }

@@ -122,6 +122,7 @@ from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.manifold import TSNE, trustworthiness
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import Pipeline
 from sklearn.random_projection import GaussianRandomProjection
 
 methods = [
@@ -149,9 +150,22 @@ for name, model, _linear, desc in methods:
     tw = trustworthiness(X, Z, n_neighbors=NEIGHBORS)
     tw_time = time.time() - t0
     # 评价指标 2：2 维嵌入上 5-NN 分类交叉验证准确率
+    # LDA 是有监督降维：必须在每个 CV 训练折内 fit，只在验证折 transform。
+    # 旧实现先对完整 X, y 做 LDA.fit_transform，验证折标签参与了嵌入计算（监督泄漏）。
     t0 = time.time()
     knn = KNeighborsClassifier(n_neighbors=NEIGHBORS, n_jobs=-1)
-    acc = cross_val_score(knn, Z, y, cv=5, n_jobs=1).mean()
+    if name == "LDA":
+        pipeline = Pipeline([
+            ("lda", LinearDiscriminantAnalysis(n_components=2)),
+            ("knn", knn),
+        ])
+        acc = cross_val_score(pipeline, X, y, cv=5, n_jobs=1).mean()
+        evaluation = "inductive（LDA 在每个训练折内 fit）"
+    else:
+        # 其余方法都是无监督嵌入：全量 fit 后评估，属于 transductive 指标，
+        # 不能与 LDA 的 inductive 准确率当作同一协议比较。
+        acc = cross_val_score(knn, Z, y, cv=5, n_jobs=1).mean()
+        evaluation = "transductive（嵌入在完整数据上 fit）"
     knn_time = time.time() - t0
     # 评价指标 3：类内平均距离 / 类间中心平均距离（越小说明类内越紧凑）
     intra = np.mean([np.linalg.norm(Z[y == d] - Z[y == d].mean(axis=0), axis=1).mean() for d in range(10)])
@@ -164,6 +178,7 @@ for name, model, _linear, desc in methods:
         "fit_time_s": round(fit_time, 2),
         "trustworthiness": round(float(tw), 4),
         "knn5_accuracy": round(float(acc), 4),
+        "knn5_evaluation": evaluation,
         "intra_over_inter": round(float(ratio), 4),
         "tw_time_s": round(tw_time, 2),
         "knn_time_s": round(knn_time, 2),

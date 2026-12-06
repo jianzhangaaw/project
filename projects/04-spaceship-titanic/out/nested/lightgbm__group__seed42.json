@@ -1,0 +1,96 @@
+{
+  "model": "lightgbm",
+  "label": "LightGBM 梯度提升树",
+  "mode": "group",
+  "seed": 42,
+  "folds": 5,
+  "inner_folds": 3,
+  "no_tuning": false,
+  "fingerprint": "cf4233621497a608e7326f5201b747208bd4ae1d92f6c446d5215516ec725c5a",
+  "metrics": {
+    "accuracy": 0.8085816173933049,
+    "roc_auc": 0.9010650270207036,
+    "f1": 0.8142027690933452,
+    "fold_acc_mean": 0.808580384610549,
+    "fold_acc_std": 0.012373938878737263,
+    "n": 8693
+  },
+  "folds_report": [
+    {
+      "fold": 0,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.8009778544722462,
+      "best_params": {
+        "learning_rate": 0.05,
+        "min_child_samples": 20,
+        "n_estimators": 300,
+        "num_leaves": 31
+      },
+      "valid_acc": 0.7964347326049454,
+      "valid_roc_auc": 0.8966961115784906,
+      "seconds": 68.0
+    },
+    {
+      "fold": 1,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7976704055220017,
+      "best_params": {
+        "learning_rate": 0.03,
+        "min_child_samples": 50,
+        "n_estimators": 300,
+        "num_leaves": 15
+      },
+      "valid_acc": 0.8280621046578494,
+      "valid_roc_auc": 0.9127426625819456,
+      "seconds": 58.0
+    },
+    {
+      "fold": 2,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.8011216566005177,
+      "best_params": {
+        "learning_rate": 0.03,
+        "min_child_samples": 20,
+        "n_estimators": 300,
+        "num_leaves": 15
+      },
+      "valid_acc": 0.81196089706728,
+      "valid_roc_auc": 0.9023079731424308,
+      "seconds": 52.6
+    },
+    {
+      "fold": 3,
+      "n_train": 6955,
+      "n_valid": 1738,
+      "inner_cv_acc": 0.8102077311347916,
+      "best_params": {
+        "learning_rate": 0.03,
+        "min_child_samples": 50,
+        "n_estimators": 300,
+        "num_leaves": 15
+      },
+      "valid_acc": 0.8060989643268124,
+      "valid_roc_auc": 0.8985399768250291,
+      "seconds": 54.5
+    },
+    {
+      "fold": 4,
+      "n_train": 6955,
+      "n_valid": 1738,
+      "inner_cv_acc": 0.8067583403684138,
+      "best_params": {
+        "learning_rate": 0.03,
+        "min_child_samples": 50,
+        "n_estimators": 300,
+        "num_leaves": 31
+      },
+      "valid_acc": 0.8003452243958573,
+      "valid_roc_auc": 0.8996384704519119,
+      "seconds": 57.2
+    }
+  ],
+  "seconds": 291.5
+}

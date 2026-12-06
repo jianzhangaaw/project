@@ -11,6 +11,7 @@ import com.recruit_resume.entity.JobApplication;
 import com.recruit_resume.entity.Resume;
 import com.recruit_resume.security.CurrentUserContext;
 import com.recruit_resume.service.CompanyService;
+import com.recruit_resume.service.FileContentValidator;
 import com.recruit_resume.service.FilePreviewService;
 import com.recruit_resume.service.FileResourceService;
 import com.recruit_resume.service.JobApplicationService;
@@ -42,6 +43,7 @@ public class FileResourceController {
     private final FileResourceService fileResourceService;
     private final OssStorageService ossStorageService;
     private final FilePreviewService filePreviewService;
+    private final FileContentValidator fileContentValidator;
     private final ResumeService resumeService;
     private final JobApplicationService jobApplicationService;
     private final CompanyService companyService;
@@ -50,6 +52,7 @@ public class FileResourceController {
             FileResourceService fileResourceService,
             OssStorageService ossStorageService,
             FilePreviewService filePreviewService,
+            FileContentValidator fileContentValidator,
             ResumeService resumeService,
             JobApplicationService jobApplicationService,
             CompanyService companyService
@@ -57,6 +60,7 @@ public class FileResourceController {
         this.fileResourceService = fileResourceService;
         this.ossStorageService = ossStorageService;
         this.filePreviewService = filePreviewService;
+        this.fileContentValidator = fileContentValidator;
         this.resumeService = resumeService;
         this.jobApplicationService = jobApplicationService;
         this.companyService = companyService;
@@ -70,13 +74,14 @@ public class FileResourceController {
     ) throws IOException {
         String resolvedBusinessType = StringUtils.hasText(businessType) ? businessType : bizType;
         validateUpload(file, resolvedBusinessType);
+        String fileType = fileContentValidator.validate(file, resolvedBusinessType);
 
         String url = ossStorageService.upload(file);
         FileResource resource = new FileResource();
         resource.setUploaderId(CurrentUserContext.userId());
         resource.setBusinessType(resolvedBusinessType);
         resource.setFileName(file.getOriginalFilename());
-        resource.setFileType(resolveFileType(file));
+        resource.setFileType(fileType);
         resource.setFileSize(file.getSize());
         resource.setFileUrl(url);
         fileResourceService.save(resource);
@@ -109,23 +114,6 @@ public class FileResourceController {
         if (!StringUtils.hasText(businessType) || !BUSINESS_TYPES.contains(businessType)) {
             throw new BusinessException("文件业务类型只能是 RESUME、AVATAR、LOGO、CERTIFICATE、TEMPLATE_COVER");
         }
-    }
-
-    private String resolveFileType(MultipartFile file) {
-        String originalFilename = file.getOriginalFilename();
-        if (StringUtils.hasText(originalFilename)) {
-            int dot = originalFilename.lastIndexOf('.');
-            if (dot >= 0 && dot < originalFilename.length() - 1) {
-                return originalFilename.substring(dot + 1).toLowerCase(Locale.ROOT);
-            }
-        }
-        String contentType = file.getContentType();
-        if (!StringUtils.hasText(contentType)) {
-            return "unknown";
-        }
-        int slash = contentType.lastIndexOf('/');
-        String value = slash >= 0 ? contentType.substring(slash + 1) : contentType;
-        return value.length() > 50 ? value.substring(0, 50) : value;
     }
 
     private FileResource getAccessibleFile(Long id) {

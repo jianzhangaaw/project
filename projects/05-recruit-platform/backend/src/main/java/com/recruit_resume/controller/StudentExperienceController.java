@@ -6,6 +6,7 @@ import com.recruit_resume.entity.FileResource;
 import com.recruit_resume.entity.StudentExperience;
 import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
+import com.recruit_resume.service.FileReferenceValidator;
 import com.recruit_resume.service.FileResourceService;
 import com.recruit_resume.service.StudentProfileResolver;
 import com.recruit_resume.service.StudentExperienceService;
@@ -24,16 +25,19 @@ public class StudentExperienceController extends BaseCrudController<StudentExper
 
     private final StudentExperienceService service;
     private final FileResourceService fileResourceService;
+    private final FileReferenceValidator fileReferenceValidator;
     private final StudentProfileResolver studentProfileResolver;
 
     public StudentExperienceController(
             StudentExperienceService service,
             FileResourceService fileResourceService,
+            FileReferenceValidator fileReferenceValidator,
             StudentProfileResolver studentProfileResolver
     ) {
         super(service);
         this.service = service;
         this.fileResourceService = fileResourceService;
+        this.fileReferenceValidator = fileReferenceValidator;
         this.studentProfileResolver = studentProfileResolver;
     }
 
@@ -47,9 +51,27 @@ public class StudentExperienceController extends BaseCrudController<StudentExper
 
     @PostMapping
     public Result<StudentExperience> create(@RequestBody StudentExperience body) {
+        fileReferenceValidator.requireOwned(body.getFileId(), "CERTIFICATE");
+        body.setId(null);
         body.setStudentId(studentProfileResolver.getOrCreateCurrentStudentProfile().getId());
         service.save(body);
         return Result.success(body);
+    }
+
+    @Override
+    protected void applyEditableFields(StudentExperience existing, StudentExperience incoming) {
+        rejectProtectedChange(incoming.getId(), existing.getId(), "id");
+        rejectProtectedChange(incoming.getStudentId(), existing.getStudentId(), "studentId");
+        if (incoming.getFileId() != null && !incoming.getFileId().equals(existing.getFileId())) {
+            fileReferenceValidator.requireOwned(incoming.getFileId(), "CERTIFICATE");
+            existing.setFileId(incoming.getFileId());
+        }
+        if (incoming.getExperienceType() != null) existing.setExperienceType(incoming.getExperienceType());
+        if (incoming.getTitle() != null) existing.setTitle(incoming.getTitle());
+        if (incoming.getTimeRange() != null) existing.setTimeRange(incoming.getTimeRange());
+        if (incoming.getRoleName() != null) existing.setRoleName(incoming.getRoleName());
+        if (incoming.getDescription() != null) existing.setDescription(incoming.getDescription());
+        if (incoming.getSortOrder() != null) existing.setSortOrder(incoming.getSortOrder());
     }
 
     @GetMapping("/by-student")

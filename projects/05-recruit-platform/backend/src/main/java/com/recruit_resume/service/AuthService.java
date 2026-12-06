@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.Set;
@@ -43,6 +44,11 @@ public class AuthService {
         this.loginAttemptService = loginAttemptService;
     }
 
+    /**
+     * 账号与学生档案在同一个事务里创建：档案写入失败时账号一起回滚，
+     * 不会留下「账号已存在但无法重新注册、又没有档案」的半完成状态。
+     */
+    @Transactional
     public UserAccount register(RegisterRequest request) {
         String username = trimToNull(request.getUsername());
         String password = request.getPassword();

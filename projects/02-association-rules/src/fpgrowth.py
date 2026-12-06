@@ -112,6 +112,9 @@ def _count_nodes(node):
 
 def fpgrowth(transactions, min_support: float, max_len=None, verbose=False):
     """FP-Growth 主过程。返回 frequent / stats / total_time。"""
+    if max_len is not None and max_len < 1:
+        raise ValueError("max_len 必须 >= 1（None 表示不限制）")
+
     n = len(transactions)
     min_count = max(1, int(-(-min_support * n // 1)))
 

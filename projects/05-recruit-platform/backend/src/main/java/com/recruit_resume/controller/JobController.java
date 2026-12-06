@@ -47,6 +47,34 @@ public class JobController extends BaseCrudController<Job> {
     }
 
     /**
+     * 通用 PUT 只允许改岗位内容字段；归属、状态、审核原因、浏览量都由服务端控制。
+     * 请求体带了这些字段且值发生变化时直接 403，原样回传（值未变）则忽略。
+     */
+    @Override
+    protected void applyEditableFields(Job existing, Job incoming) {
+        rejectProtectedChange(incoming.getId(), existing.getId(), "id");
+        rejectProtectedChange(incoming.getCompanyId(), existing.getCompanyId(), "companyId");
+        rejectProtectedChange(incoming.getStatus(), existing.getStatus(), "status");
+        rejectProtectedChange(incoming.getReviewReason(), existing.getReviewReason(), "reviewReason");
+        rejectProtectedChange(incoming.getViewCount(), existing.getViewCount(), "viewCount");
+
+        if (incoming.getJobName() != null) existing.setJobName(incoming.getJobName());
+        if (incoming.getJobType() != null) existing.setJobType(incoming.getJobType());
+        if (incoming.getCity() != null) existing.setCity(incoming.getCity());
+        if (incoming.getSalaryRange() != null) existing.setSalaryRange(incoming.getSalaryRange());
+        if (incoming.getEducationRequirement() != null) {
+            existing.setEducationRequirement(incoming.getEducationRequirement());
+        }
+        if (incoming.getMajorRequirement() != null) {
+            existing.setMajorRequirement(incoming.getMajorRequirement());
+        }
+        if (incoming.getSkillRequirement() != null) {
+            existing.setSkillRequirement(incoming.getSkillRequirement());
+        }
+        if (incoming.getDescription() != null) existing.setDescription(incoming.getDescription());
+    }
+
+    /**
      * 建岗位。原来走的是 BaseCrud 的 create，companyId 由请求体决定，
      * 企业能给别家发岗位；status 也能自己填成 PUBLISHED 绕过审核。
      * 这里强制用当前企业、强制草稿态。

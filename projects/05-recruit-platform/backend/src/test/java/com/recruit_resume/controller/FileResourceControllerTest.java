@@ -4,6 +4,7 @@ import com.recruit_resume.common.BusinessException;
 import com.recruit_resume.entity.FileResource;
 import com.recruit_resume.security.CurrentUser;
 import com.recruit_resume.security.CurrentUserContext;
+import com.recruit_resume.service.FileContentValidator;
 import com.recruit_resume.service.FilePreviewService;
 import com.recruit_resume.service.FileResourceService;
 import com.recruit_resume.service.OssStorageService;
@@ -44,6 +45,7 @@ class FileResourceControllerTest {
                 fileResourceService,
                 ossStorageService,
                 filePreviewService,
+                new FileContentValidator(),
                 mock(com.recruit_resume.service.ResumeService.class),
                 mock(com.recruit_resume.service.JobApplicationService.class),
                 mock(com.recruit_resume.service.CompanyService.class)
@@ -74,6 +76,7 @@ class FileResourceControllerTest {
                 fileResourceService,
                 ossStorageService,
                 filePreviewService,
+                new FileContentValidator(),
                 mock(com.recruit_resume.service.ResumeService.class),
                 mock(com.recruit_resume.service.JobApplicationService.class),
                 mock(com.recruit_resume.service.CompanyService.class)
@@ -82,7 +85,7 @@ class FileResourceControllerTest {
                 "file",
                 "ZWW-00079市场营销专业实习生简历模板.docx",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "resume".getBytes()
+                new byte[]{0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00}
         );
 
         controller.upload("RESUME", null, file);

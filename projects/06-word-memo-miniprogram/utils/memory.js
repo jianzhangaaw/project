@@ -37,9 +37,10 @@ function getNextReviewDate(lastReviewDate, reviewCount) {
 }
 
 // 检查是否需要复习
+// NEW 词始终可学；其余状态（LEARNING / MASTERED）统一按 nextReviewDate <= 今天判断。
+// 原实现把 LEARNING 无条件判为待复习，未来日期的学习词会反复进入队列。
 function needsReview(word) {
   if (word.status === WORD_STATUS.NEW) return true;
-  if (word.status === WORD_STATUS.LEARNING) return true;
   if (!word.nextReviewDate) return true;
   return word.nextReviewDate <= getTodayStr();
 }

@@ -116,9 +116,16 @@ eq('第 2 次复习 -> +4 天', memory.getNextReviewDate(base, 2), '2026-01-05')
 eq('第 6 次复习 -> +60 天', memory.getNextReviewDate(base, 6), '2026-03-02');
 eq('超出档位不越界（封顶 60 天）', memory.getNextReviewDate(base, 99), '2026-03-02');
 
-// needsReview：新词必复习
+// needsReview：新词必复习；其余状态统一按 nextReviewDate 判断（LEARNING 也不例外）
 eq('新词需要复习', memory.needsReview({ status: memory.WORD_STATUS.NEW }), true);
-eq('学习中需要复习', memory.needsReview({ status: memory.WORD_STATUS.LEARNING }), true);
+eq('学习中且已到期需要复习',
+  memory.needsReview({ status: memory.WORD_STATUS.LEARNING, nextReviewDate: '2000-01-01' }), true);
+eq('学习中且今天到期需要复习',
+  memory.needsReview({ status: memory.WORD_STATUS.LEARNING, nextReviewDate: memory.getTodayStr() }), true);
+eq('学习中且未到期不需要复习',
+  memory.needsReview({ status: memory.WORD_STATUS.LEARNING, nextReviewDate: '2999-01-01' }), false);
+eq('学习中缺少日期需要复习',
+  memory.needsReview({ status: memory.WORD_STATUS.LEARNING }), true);
 
 // 日期一律按本地时区算（原来用 toISOString()，UTC+8 的 0:00–8:00 会算成前一天）
 const localDateStr = (d) =>

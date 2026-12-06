@@ -1,0 +1,81 @@
+{
+  "model": "logreg",
+  "label": "逻辑回归 (L2)",
+  "mode": "group",
+  "seed": 42,
+  "folds": 5,
+  "inner_folds": 3,
+  "no_tuning": false,
+  "fingerprint": "8ba7ab703fb5017000f380866c5db1a9bb891c1799eee0f6738acdb9a94a0e57",
+  "metrics": {
+    "accuracy": 0.7932819509950535,
+    "roc_auc": 0.8609601256043199,
+    "f1": 0.802244965335094,
+    "fold_acc_mean": 0.7932819875184539,
+    "fold_acc_std": 0.006213417390530754,
+    "n": 8693
+  },
+  "folds_report": [
+    {
+      "fold": 0,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7919183203911419,
+      "best_params": {
+        "C": 1.0
+      },
+      "valid_acc": 0.7924094307073031,
+      "valid_roc_auc": 0.8642650412440409,
+      "seconds": 3.9
+    },
+    {
+      "fold": 1,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7936439459303997,
+      "best_params": {
+        "C": 10.0
+      },
+      "valid_acc": 0.8016101207590569,
+      "valid_roc_auc": 0.8632808986386028,
+      "seconds": 3.9
+    },
+    {
+      "fold": 2,
+      "n_train": 6954,
+      "n_valid": 1739,
+      "inner_cv_acc": 0.7956571757262006,
+      "best_params": {
+        "C": 10.0
+      },
+      "valid_acc": 0.7855089131684876,
+      "valid_roc_auc": 0.8571181024037418,
+      "seconds": 3.7
+    },
+    {
+      "fold": 3,
+      "n_train": 6955,
+      "n_valid": 1738,
+      "inner_cv_acc": 0.7889271865147709,
+      "best_params": {
+        "C": 10.0
+      },
+      "valid_acc": 0.7968929804372842,
+      "valid_roc_auc": 0.8668326436020526,
+      "seconds": 3.0
+    },
+    {
+      "fold": 4,
+      "n_train": 6955,
+      "n_valid": 1738,
+      "inner_cv_acc": 0.793673338862181,
+      "best_params": {
+        "C": 0.1
+      },
+      "valid_acc": 0.7899884925201381,
+      "valid_roc_auc": 0.8532295977487172,
+      "seconds": 3.0
+    }
+  ],
+  "seconds": 18.3
+}
