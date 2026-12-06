@@ -33,6 +33,10 @@ mysql-data/
 Thumbs.db
 desktop.ini
 
+# Playwright 端到端产物
+test-results/
+playwright-report/
+
 # 本地临时产物
 _*/
 _tools/

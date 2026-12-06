@@ -1,0 +1,37 @@
+# Playwright 端到端测试专用配置：H2 内存库 + 固定测试数据，不依赖本机 MySQL。
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:recruit_e2e;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:db/schema-h2.sql
+      data-locations: classpath:db/data-h2.sql
+
+jwt:
+  secret: e2e-only-secret-0123456789abcdef0123456789abcdef
+  expire-seconds: 7200
+  issuer: recruit-resume-e2e
+  audience: recruit-resume-e2e-client
+
+file:
+  preview:
+    cache-dir: ${java.io.tmpdir}/recruit-resume-preview-e2e
+
+aliyun:
+  oss:
+    local-directory: ${java.io.tmpdir}/recruit-resume-files-e2e
+    allow-local-fallback: true
+
+# Playwright 通过 vite preview 的 4173 端口访问，代理转发会带 Origin，
+# 必须把 4173 加进允许列表，否则登录请求会被 CORS 直接 403。
+cors:
+  allowed-origins: http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173,http://127.0.0.1:5173
+
+logging:
+  level:
+    com.recruit_resume: WARN

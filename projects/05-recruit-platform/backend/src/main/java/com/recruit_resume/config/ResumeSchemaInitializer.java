@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@Profile("!test")
+@Profile("!test & !e2e")
 public class ResumeSchemaInitializer implements ApplicationRunner {
 
     private final JdbcTemplate jdbcTemplate;
