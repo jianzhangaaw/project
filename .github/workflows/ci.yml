@@ -48,7 +48,9 @@ jobs:
         run: npm test
       - name: Source-structure tests
         run: npm run test:source
-      - name: Dependency audit
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Dependency audit (high blocks)
         run: npm audit --audit-level=high
 
   python:
