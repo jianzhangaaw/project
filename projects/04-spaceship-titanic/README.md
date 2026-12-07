@@ -204,3 +204,7 @@ out/                   全部结果：results.json、tuning.json、scaling.json�
 | TabPFN v2 主实验（1 种子 × 5 折） | 约 68 分钟 |
 | 样本效率曲线 | 约 30 分钟 |
 | 汇总分析与绘图 | 约 1 分钟 |
+
+## 贡献说明
+
+本项目由本人独立完成：特征工程、五类模型（逻辑回归 / kNN / LightGBM / MLP / TabPFN）、交叉验证协议与调参、结果分析与报告。数据来自 Kaggle Spaceship Titanic 的公开镜像。

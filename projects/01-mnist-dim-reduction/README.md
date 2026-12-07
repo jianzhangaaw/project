@@ -69,3 +69,7 @@ python src/mnist_dim_reduction.py
 - 所有降维都在归一化后的像素上做（除以 255），LDA 和 PCA 对量纲敏感。
 - KernelPCA 用 RBF 核、`gamma=1/n_features`，这个值是试过 RBF 核在 MNIST 上的常用起点，没有做网格搜索——本实验比的是「同条件下五种方法谁更好看」，不是每种方法的最优性能。
 - 指标计算与作图分开，`embeddings.npz` 存下来后可以单独换颜色、换 marker 重画，不用重跑降维。
+
+## 贡献说明
+
+本项目由本人独立完成：数据准备（MNIST 抽样与归一化）、五种降维方法的实现与参数选择、trustworthiness / 5-NN 准确率 / 类内类间距离三项指标的计算、图表与结论撰写。scikit-learn 与 matplotlib 为第三方库。

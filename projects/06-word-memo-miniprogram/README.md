@@ -123,3 +123,7 @@ node tools/check-buttons.js .
 - 登录是本地模拟的：头像用 `<button open-type="chooseAvatar">` 拿到的临时文件，昵称用输入框，不接真实账号体系。
 - 发音直接拼有道词典的 TTS 地址（`https://dict.youdao.com/dictvoice?audio=<word>`），**依赖第三方服务**，且真机需要在「downloadFile 合法域名」里加 `dict.youdao.com`。播放失败时 `onError` 会降级为震动 + Toast 显示单词，不会卡住流程。
 - 用「测试号」打开会看到 `appid missing`；调试基础库若留在 3.16.x 还会有一条 `timeout`。两者都与代码无关，换真实 appid + 3.15.0 基础库即可（见上节）。
+
+## 贡献说明
+
+本项目由本人独立完成：页面与组件、存储与记忆曲线逻辑、词库与学习/复习流程、两个离线检查脚本、截图与文档。发音依赖第三方 TTS 服务，已在「已知限制」中说明。

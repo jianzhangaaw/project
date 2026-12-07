@@ -54,3 +54,7 @@ python run_all.py
 
 - `car.data`：UCI Car Evaluation，1728 条记录、6 个条件属性 + 1 个类别属性
 - `groceries.csv`：9835 条购物事务、169 种商品
+
+## 贡献说明
+
+本项目由本人独立完成：三种关联规则算法（Apriori / DHP / FP-Growth）的实现、暴力枚举对照校验、两种计数模式与哈希桶实验、图表与结论。数据集为 UCI Car Evaluation 与公开的 groceries 购物记录。

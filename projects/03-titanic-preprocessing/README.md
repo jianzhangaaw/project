@@ -51,3 +51,7 @@ python src/analyze.py
 - 相关矩阵同时给了 Pearson 和 Spearman，前者对线性关系敏感，后者对单调关系敏感，两者差异大的字段单独标注。
 - VIF 用两组变量集合各算一遍，把「FamilySize 与 SibSp/Parch 完全共线」这个结论量化出来，而不是凭直觉说「有共线性」。
 - 中文图题在 Windows 上容易出方块，脚本里显式设了 `Microsoft YaHei` 回退链。
+
+## 贡献说明
+
+本项目由本人独立完成：缺失值与异常值处理、描述统计与假设检验、距离矩阵与相关矩阵分析、六张图与报告。数据集为 Kaggle Titanic 公开数据。
