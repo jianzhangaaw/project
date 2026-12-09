@@ -1,0 +1,46 @@
+{
+  "name": "dsh-prompt-optimizer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DSH 的提示词优化器：先诊断缺口，再把原文信息归位成结构化提示词。界面走 DSH 的 Slot，引擎是内联在 client 模块里的纯函数",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/engine.js",
+    "lib/ui.body.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "prompt",
+    "optimizer"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/engine.test.mjs && node test/ui.test.mjs",
+    "test:engine": "node test/engine.test.mjs",
+    "test:ui": "node test/ui.test.mjs",
+    "test:slot": "node test/slot.test.mjs",
+    "test:panel": "node test/panel.test.mjs",
+    "test:browser": "node test/browser-check.mjs"
+  }
+}

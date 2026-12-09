@@ -1,0 +1,16 @@
+# ============================================================================
+# dsh-prompt-optimizer —— DSH bundle patch
+# ============================================================================
+# 插件挂载声明。DSH 启动时按 bundle 层栈叠加各插件 patch，
+# 本文件把提示词优化器插入 Web profile 的配置树。
+#
+# 界面走 client 模块（package.json 的 dsh.client + exports["./client"]），
+# 随页面 boot 加载；Host 侧（lib/index.js）是空壳。
+#
+# 安装：
+#   dsh plugin --profile web add link:C:\Download\dsh-prompt-optimizer
+# ============================================================================
+
+- insert:
+    - id: dsh-prompt-optimizer
+      name: dsh-prompt-optimizer

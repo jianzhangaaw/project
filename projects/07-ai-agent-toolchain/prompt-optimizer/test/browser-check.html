@@ -1,0 +1,147 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>prompt-optimizer browser check</title>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- 从同一个 origin 加载，与 index.html 注入后的真实条件一致 -->
+<script src="/dsh-po/engine.js"></script>
+<!-- 必须在 panel.js 之前清：panel.js 挂载时会恢复上次记住的位置，
+     不清的话「贴右边缘」这类初始状态断言会被上一轮验证的拖动结果污染
+     （实测踩到过：上一轮拖到 515px，这一轮 right-offset 就变成了 1037px）。 -->
+<script>try { localStorage.removeItem('dsh-po-pos-v1') } catch (e) {}</script>
+<script src="/dsh-po/panel.js"></script>
+
+<script>
+// 把检查结果写到 body 属性上，便于 --dump-dom 直接读到。
+// 每一步都写正向标记：脚本没跑的话属性根本不存在，不会伪装成通过。
+(function () {
+  var body = document.body
+  function attr(k, v) { body.setAttribute('data-' + k, String(v)) }
+
+  attr('origin', location.origin)
+  attr('engine', window.PromptOptimizerEngine && window.PromptOptimizerEngine.version ? 'yes' : 'no')
+  attr('engine-version', window.PromptOptimizerEngine ? window.PromptOptimizerEngine.version : 'none')
+  attr('flag', window.__dshPromptOptimizer === true ? 'yes' : 'no')
+  attr('styles', document.querySelectorAll('style[data-dsh-po]').length)
+
+  var trigger = document.querySelector('.dsh-po-trigger')
+  var panel = document.querySelector('.dsh-po-panel')
+  attr('trigger', trigger ? 'yes' : 'no')
+  attr('panel', panel ? 'yes' : 'no')
+  attr('panel-initial-hidden', panel && panel.hidden ? 'yes' : 'no')
+  attr('trigger-text', trigger ? trigger.textContent : '')
+  attr('trigger-position', trigger ? getComputedStyle(trigger).position : '')
+  attr('trigger-right-offset', trigger ? getComputedStyle(trigger).right : '')
+  attr('trigger-bg', trigger ? getComputedStyle(trigger).backgroundColor : '')
+
+  // 主题变量到底存不存在，直接读，不靠推断：
+  // 这些变量缺失时会退回 CSS 里的深色 fallback，界面会变成深浅混搭
+  var rootStyle = getComputedStyle(document.documentElement)
+  attr('theme-var-overlay', rootStyle.getPropertyValue('--dsw-alias-bg-overlay').trim() || '(empty)')
+  attr('theme-var-label', rootStyle.getPropertyValue('--dsw-alias-label-primary').trim() || '(empty)')
+  attr('theme-dark', document.body.hasAttribute('data-ds-dark-theme') ? 'yes' : 'no')
+  attr('trigger-w', trigger ? trigger.offsetWidth : -1)
+  attr('trigger-h', trigger ? trigger.offsetHeight : -1)
+  attr('trigger-icon',
+    trigger && String(trigger.innerHTML).indexOf('<svg') === 0 &&
+    String(trigger.innerHTML).indexOf('stroke="currentColor"') !== -1 ? 'yes' : 'no')
+  attr('trigger-label', trigger ? trigger.getAttribute('aria-label') : '')
+
+  if (!trigger || !panel) { attr('done', 'abort-no-ui'); return }
+
+  // 检查面板落在按钮旁边（而不是被算到 8,8）。
+  // 必须在 click 之前量按钮矩形 —— 打开后按钮被隐藏，
+  // 隐藏元素的 rect 整组归零，那时再量只会得到 0。
+  var tRect = trigger.getBoundingClientRect()
+  attr('trigger-left', Math.round(tRect.left))
+  trigger.click()
+  attr('panel-open-hidden', panel.hidden ? 'yes' : 'no')
+  attr('panel-left', panel.style.left)
+  attr('panel-top', panel.style.top)
+  attr('panel-bg', getComputedStyle(panel).backgroundColor)
+  var inEl = document.querySelector('.dsh-po-in')
+  attr('input-bg', inEl ? getComputedStyle(inEl).backgroundColor : '')
+  // 按钮贴右边缘，面板从它左边弹出
+  var pRect = panel.getBoundingClientRect()
+  attr('panel-follows-trigger',
+    Math.abs(pRect.left - (tRect.left - pRect.width - 8)) <= 1 ? 'yes' : 'no')
+
+  var input = document.querySelector('.dsh-po-in')
+  var go = document.querySelector('.dsh-po-go')
+  attr('input', input ? 'yes' : 'no')
+  attr('go', go ? 'yes' : 'no')
+  if (!input || !go) { attr('done', 'abort-no-controls'); return }
+
+  // 空输入必须先被拦下
+  input.value = '   '
+  go.click()
+  var msgEl = document.querySelector('.dsh-po-msg')
+  attr('empty-guard', msgEl && msgEl.textContent.indexOf('先输入') === 0 ? 'yes' : 'no')
+
+  // 真跑一次
+  input.value = '帮我分析一下这个文件里的报错，然后告诉我怎么修'
+  go.click()
+
+  setTimeout(function () {
+    var out = document.querySelector('.dsh-po-out')
+    attr('out', out ? 'yes' : 'no')
+    attr('out-len', out ? out.value.length : 0)
+    attr('out-starts-task', out && out.value.indexOf('## 任务') === 0 ? 'yes' : 'no')
+    attr('out-has-placeholder', out && out.value.indexOf('<待确认') !== -1 ? 'yes' : 'no')
+    attr('verdict', (document.querySelector('.dsh-po-verdict') || {}).textContent || '')
+
+    var tabs = document.querySelectorAll('.dsh-po-tab')
+    attr('tabs', tabs.length)
+
+    if (tabs.length === 3) {
+      tabs[1].click()
+      var items = document.querySelectorAll('.dsh-po-item')
+      attr('findings-after-click', items.length)
+      attr('findings-has-evidence', body.textContent.indexOf('原文：') !== -1 ? 'yes' : 'no')
+      attr('findings-levels',
+        Array.prototype.map.call(items, function (e) { return e.className }).join('|'))
+      tabs[2].click()
+      attr('questions-has-options', body.textContent.indexOf('可选：') !== -1 ? 'yes' : 'no')
+      tabs[0].click()
+    }
+
+    // 复制按钮不该抛异常
+    var copyBtn = document.querySelector('.dsh-po-ghost')
+    try {
+      if (copyBtn) copyBtn.click()
+      attr('copy-ok', 'yes')
+    } catch (e) {
+      attr('copy-ok', 'no:' + e.message)
+    }
+
+    // 关闭
+    document.querySelector('.dsh-po-x').click()
+    attr('closed-hidden', panel.hidden ? 'yes' : 'no')
+
+    // 拖动 + 位置记忆（真实 origin 下 localStorage 才可用）
+    try {
+      var before = trigger.getBoundingClientRect()
+      trigger.dispatchEvent(new MouseEvent('mousedown',
+        { bubbles: true, clientX: before.left + 5, clientY: before.top + 5, button: 0 }))
+      document.dispatchEvent(new MouseEvent('mousemove',
+        { bubbles: true, clientX: 520, clientY: 610 }))
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      attr('drag-left', trigger.style.left)
+      attr('drag-top', trigger.style.top)
+      var saved = null
+      try { saved = localStorage.getItem('dsh-po-pos-v1') } catch (e) { saved = 'ERR:' + e.message }
+      attr('drag-saved', saved || 'none')
+    } catch (e) {
+      attr('drag-error', String(e.message))
+    }
+
+    attr('done', 'yes')
+  }, 400)
+})()
+</script>
+</body>
+</html>

@@ -101,6 +101,18 @@ Apriori / DHP / FP-Growth 全部用标准库从零实现，用暴力枚举校验
 
 ---
 
+### 07 · DeepSeek Harness 智能体工具链
+
+为本地 Agent 运行环境开发插件与工具接入：Host 服务注册、客户端 UI 槽位、Unreal 编辑器 MCP 客户端，以及一套从运行日志和产物定位问题的排障方法。插件引擎与界面测试 222 项通过，MCP 客户端可独立验证工具列表。
+
+![工具链三层结构示意](site/assets/shots/07-agent.jpg)
+
+`DSH 插件` `Node.js` `MCP` `Python`
+
+[代码与说明 →](projects/07-ai-agent-toolchain/) · 引擎 173 项 + 界面 49 项测试通过
+
+---
+
 ## 环境
 
 主力环境 Windows 11 + Python 3.14 + JDK 17 + Node 24 + Docker；各项目 README 里写了实测过的依赖版本。
